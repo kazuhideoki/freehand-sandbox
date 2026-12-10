@@ -1,0 +1,68 @@
+# fhs (FreeHand Seatbelt サンドボックス) 設定ファイル
+# このファイルは既定値。~/.config/fhs/config.toml があればそちらを読み込む。
+# 注意: 権限はセッション作成時に確定・保存されるため、設定変更は新規セッションから反映される（-c / --resume は作成時の権限を維持）。
+
+[defaults]
+# 外部通信: allowlist は下記ドメインの443番、none は外部直接通信と fhs プロキシを停止、full は直接 TCP/UDP 通信を許可。
+# 新規会話で --net は full、--offline は none。旧設定の false / true も none / full として読める。
+network = "allowlist"
+
+# Git 管理領域（.git および worktree の共通 objects/refs）への書き込みを許可するか（CLI の --git-write で一時有効化可）
+# false でも git status / diff / log は利用可。true でも hooks・config・他 worktree 管理ファイルは保護される。
+git_write = true
+
+# ローカル通信（127.0.0.1 / ::1 への接続、および作業ツリー・$TMPDIR 内の Unix ソケット）を許可するか
+# false にするとローカル接続・TCP/UDP 待受・Unix ソケットをすべて遮断する。
+loopback = true
+
+# TCP/UDP ポートの待受（bind / inbound）を許可するか（loopback = true のとき有効。CLI の --listen で一時有効化可）
+# macOS Seatbelt の制約上待受アドレスを 127.0.0.1 のみに強制できないため、公開範囲はアプリ側の bind 設定に従う（0.0.0.0 指定時は LAN 公開され得る）。
+listen = true
+
+# loopback や network が有効でも、接続・待受を常に拒否するローカルポート番号（常駐 MCP サーバー等の保護用）
+deny_localhost_ports = []
+
+# 任意。アプリ名は macOS での表示名を指定する。
+[web]
+# browser = "Safari"
+# app_browser = "Chromium"
+
+[network]
+# 新規会話で利用できる接続先。配布先の CDN も個別に指定する。
+# "*.example.org" は配下のホストに一致し、example.org 自体は別途指定する。
+allowed_domains = [
+    "pypi.org", "files.pythonhosted.org",
+    "index.crates.io", "static.crates.io", "crates.io",
+    "registry.npmjs.org",
+    "proxy.golang.org", "sum.golang.org",
+]
+
+[filesystem]
+# 追加で読み取り（実行含む）を許可するパス（絶対パスまたは ~/ パス）
+# 個別指定したシンボリックリンク（stow 管理ファイル等）はリンク先の実体パスも自動で読み取り許可される。
+allow_read = []
+
+# 作業ツリーとセッション専用領域（TMPDIR / XDG_CACHE_HOME / XDG_STATE_HOME）以外で、追加で書き込みを許可するパス
+# 新規会話の依存キャッシュは fhs の管理領域に自動で作る。
+allow_write = []
+
+# allow_read や作業ツリーの内側であっても、読み取り・書き込みを常に拒否するパスまたは名前
+# パス指定（~/... 等）のほか、スラッシュを含まない名前は許可ルート配下の全階層に適用される。
+# ※ .env と .env.*、~/.freehand（現セッションの transcript.json と log/outputs を除く）は設定に関わらず常に拒否される。
+deny_read = ["~/.ssh", "~/.aws", "~/.gnupg", "~/.config/gh", "~/.cargo/credentials.toml"]
+
+# 作業ツリーや allow_write の内側であっても、書き込みを常に拒否するパスまたは名前（全階層に適用）
+# ※ fhs 自身のスクリプト・設定ファイルと .git（git_write = false 時）も常に書き込み保護される。
+deny_write = [".codex", ".agents", ".claude"]
+
+# プロジェクト単位の上書き・追加設定（linked worktree は元リポジトリの設定も自動で引き継ぐ）
+# - network と真偽値フラグ（git_write / loopback / listen）は [defaults] を上書き
+# - パス配列（allow_read / allow_write / deny_read / deny_write）と allowed_domains / deny_localhost_ports は共通設定に合算
+# [projects."~/src/github.com/owner/repo"]
+# network = "allowlist"
+# allowed_domains = ["packages.example.org"]
+# git_write = false
+# listen = false
+# deny_localhost_ports = [5432]
+# allow_read = ["~/src/github.com/owner/library"]
+# allow_write = []

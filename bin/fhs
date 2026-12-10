@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+# -I keeps the current project and PYTHONPATH out of the host interpreter.
+exec "$HOME/.local/share/uv/tools/freehand-ai/bin/python" -IB -c '
+import runpy, sys
+from pathlib import Path
+entry = Path(sys.argv.pop(1)).resolve()
+runpy.run_path(str(entry.parents[1] / "fhs/fhs.py"), run_name="__main__")
+' "$0" "$@"

@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+umask 077
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+fail() {
+	/usr/bin/osascript - "$1" <<'APPLESCRIPT'
+on run argv
+    display alert "FreeHandSandbox" message (item 1 of argv) as critical
+end run
+APPLESCRIPT
+	exit 1
+}
+
+bundle_bin=$(CDPATH='' cd -P "$(dirname "$0")" && pwd)
+entry="$bundle_bin/../../../../bin/fhs"
+if [ ! -x "$entry" ]; then
+	entry=$(command -v fhs) || fail 'fhs が見つかりません。'
+fi
+
+root="$HOME/Library/Application Support/FreeHandSandbox"
+mkdir -p "$root/workspace" || fail '作業フォルダを作成できません。'
+cd "$root/workspace" || fail '作業フォルダを開けません。'
+"$entry" web --app || fail 'Web UI を開けません。ターミナルで fhs web --app の結果を確認してください。'
