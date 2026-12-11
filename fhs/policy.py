@@ -220,10 +220,13 @@ def profile(binding, session, scratch, proxy_port=None):
                        '"/(sdists-v[0-9]+/[.]git(ignore)?|.*[.]lock)$")')
             rules.append(f'(allow file-write-data file-write-create (regex {pattern}))')
     launcher = HOME / ".local/bin/fhs"
-    app = HOME / "Applications/FreeHandSandbox.app"
-    for p in (ROOT / "fhs", ROOT / "bin", ROOT / "macos", SOURCE_CONFIG,
-              CONFIG, CONFIG.resolve(), launcher, launcher.resolve(), app, app.resolve(),
-              Path(os.sys.executable).parent.parent):
+    apps = {HOME / "Applications/FreeHandSandbox.app", Path("/Applications/FreeHandSandbox.app")}
+    if ROOT.name == "Resources" and ROOT.parent.name == "Contents" and ROOT.parent.parent.suffix == ".app":
+        apps.add(ROOT.parent.parent)
+    app_paths = {p for app in apps for p in (app, app.resolve(), app.parent / ".FreeHandSandbox-install")}
+    for p in (ROOT / "fhs", ROOT / "bin", ROOT / "macos", ROOT / "Makefile", ROOT / ".work/macos",
+              SOURCE_CONFIG, CONFIG, CONFIG.resolve(), launcher, launcher.resolve(),
+              Path(os.sys.executable).parent.parent, *sorted(app_paths)):
         rule("deny", "file-write*", p)
     if cache := binding.get("package_cache"):
         cache = Path(cache)

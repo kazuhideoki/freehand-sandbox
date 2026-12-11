@@ -97,8 +97,8 @@ class SandboxTests(unittest.TestCase):
     def test_installation_protection(self):
         self.enterContext(patch.object(fhs.policy, "ROOT", self.repo))
         self.enterContext(patch.object(fhs.policy, "SOURCE_CONFIG", self.repo / "config.toml"))
-        files = ("fhs/fhs.py", "config.toml", "bin/fhs",
-                 "macos/FreeHandSandbox.app/Contents/MacOS/launch")
+        files = ("fhs/fhs.py", "config.toml", "bin/fhs", "Makefile", "macos/main.swift",
+                 ".work/macos/FreeHandSandbox.app/Contents/MacOS/FreeHandSandbox")
         for name in files:
             path = self.repo / name
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -109,6 +109,16 @@ class SandboxTests(unittest.TestCase):
         for name in files:
             self.command(a, f"echo updated > {name}", False)
             self.assertEqual((self.repo / name).read_text(), "fixture")
+
+    def test_bundle_installation_protection(self):
+        contents = self.repo / "FreeHandSandbox.app/Contents"
+        binary = "FreeHandSandbox.app/Contents/MacOS/FreeHandSandbox"
+        (self.repo / binary).parent.mkdir(parents=True)
+        (self.repo / binary).write_text("fixture")
+        self.enterContext(patch.object(fhs.policy, "ROOT", contents / "Resources"))
+        self.activate(self.repo)
+        self.command(self.agent(self.repo), f"echo updated > {binary}", False)
+        self.assertEqual((self.repo / binary).read_text(), "fixture")
 
     def test_worktree(self):
         git = "/opt/homebrew/bin/git"

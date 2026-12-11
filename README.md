@@ -5,20 +5,31 @@ macOS 上で FreeHand のモデルが呼ぶ bash を Seatbelt 内で動かす。
 - `bin/fhs` は CLI の入口。
 - `fhs/` は FreeHand との連携、Seatbelt プロファイル、通信プロキシの実装とテスト。
 - `config.toml` は設定ファイルの既定値。
-- `macos/FreeHandSandbox.app` は Web UI を専用のブラウザプロファイルで開く Finder 用ランチャー。
+- `macos/` は Web UI を表示する macOS アプリ。
 
 ## インストール
 
-リポジトリのルートで実行する。設定を変更する場合は `config.toml` を `~/.config/fhs/config.toml` にコピーして編集する。Finder から起動する場合は Chromium 系ブラウザが必要。
+リポジトリのルートで実行する。設定を変更する場合は `config.toml` を `~/.config/fhs/config.toml` にコピーして編集する。
 
 ```sh
 uv tool install 'freehand-ai==0.1.4'
-mkdir -p "$HOME/.local/bin" "$HOME/Applications"
+mkdir -p "$HOME/.local/bin"
 ln -s "$PWD/bin/fhs" "$HOME/.local/bin/fhs"
-ln -s "$PWD/macos/FreeHandSandbox.app" "$HOME/Applications/FreeHandSandbox.app"
 ```
 
 ユーザー設定があれば、そのファイルだけを読み込む。シンボリックリンクも利用できる。
+
+### macOS アプリ
+
+macOS 12 以降と Xcode Command Line Tools が必要。上の `uv tool install` を済ませてから実行する。
+
+```sh
+make install
+```
+
+`/Applications/FreeHandSandbox.app` を Finder、Raycast、Dock から開く。ユーザーの Applications フォルダに入れる場合は `make install APPLICATIONS_DIR="$HOME/Applications"` を使う。以前 `~/Applications` にランチャーへのリンクを作った場合は、同じ場所にインストールするか、旧リンクを外して Raycast から `/Applications` のアプリを開く。
+
+開き直すと既存のウィンドウが前面に戻る。`⌘W` はウィンドウを閉じ、`⌘Q` はアプリを終了する。応答はバックグラウンドで続き、作業や接続がない状態が約10分続くとデーモンは終了する。`⌘R` で Web UI を再読み込みし、必要ならデーモンを起動し直す。
 
 ## 使い方
 
@@ -82,7 +93,7 @@ ln -s fhs ~/.local/state/fns
 
 ## Web
 
-`[web].browser` に前面の Web UI を開く macOS アプリ名を指定できる。`BROWSER` 環境変数を設定している場合はそれを優先し、どちらも省略するとシステムの既定ブラウザを使う。Finder と `fhs web --app` は `[web].app_browser` で選んだ Chromium 系ブラウザを専用プロファイルで開く。省略時は Google Chrome、Brave Browser の順に探す。
+`[web].browser` に前面の Web UI を開く macOS アプリ名を指定できる。`BROWSER` 環境変数を設定している場合はそれを優先し、どちらも省略するとシステムの既定ブラウザを使う。`fhs web --app` は `[web].app_browser` で選んだ Chromium 系ブラウザを専用プロファイルで開く。省略時は Google Chrome、Brave Browser の順に探す。macOS アプリは WKWebView で Web UI を表示し、外部リンクはシステムの既定ブラウザで開く。
 
 `fhs web` は前面で起動する。Ctrl-C で終了する。`fhs web --background` は専用デーモンを起動・再利用して、アクセス用 URL を含む JSON を返す。会話・作業領域・worktree・ゴミ箱は fhs 専用で、ログイン・ユーザー設定・個人スキル・コマンドは通常版と共有する。
 
