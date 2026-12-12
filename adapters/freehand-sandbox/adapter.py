@@ -33,7 +33,6 @@ def metadata(sid):
 
 
 def transcript(sid):
-    metadata(sid)
     path = directory(sid) / "transcript.json"
     with path.open("rb") as stream:
         before = os.fstat(stream.fileno())
@@ -115,6 +114,7 @@ def run(request):
     if op == "resolve_session":
         return dict(result=metadata(params["id"]))
     if op == "read_messages":
+        metadata(params["id"])
         try:
             return dict(result=transcript(params["id"]))
         except NotImplementedError:

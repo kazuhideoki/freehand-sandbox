@@ -8,6 +8,21 @@ import unittest
 
 
 class BatonHandoff(unittest.TestCase):
+    def test_missing_conversation_and_unavailable_transcript(self):
+        with tempfile.TemporaryDirectory() as home:
+            def read_error():
+                request = dict(protocolVersion=1, operation="read_messages", params=dict(id="chat-1"))
+                out = subprocess.check_output(json.loads(Path(__file__).with_name("manifest.json").read_text())["command"],
+                                              cwd=Path(__file__).parent, env=dict(os.environ, HOME=home),
+                                              input=json.dumps(request), text=True)
+                return json.loads(out)["error"]
+
+            self.assertEqual(read_error(), "not_found")
+            folder = Path(home) / ".local/state/fhs/freehand/sessions/chat-1"
+            folder.mkdir(parents=True)
+            (folder / "session.json").write_text(json.dumps(dict(id="chat-1", cwd=home)))
+            self.assertEqual(read_error(), "unavailable")
+
     def test_history_exposes_authored_turns_and_marks_loss(self):
         with tempfile.TemporaryDirectory() as home:
             folder = Path(home) / ".local/state/fhs/freehand/sessions/chat-1"
