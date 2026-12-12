@@ -20,15 +20,20 @@ def directory(sid):
 def metadata(sid):
     folder = directory(sid)
     data = json.loads((folder / "session.json").read_bytes())
-    if data["id"] != sid:
+    prefix, _, suffix = sid.rpartition("-")
+    if data["id"] != sid and not (data["id"] == prefix and suffix.isdecimal()):
         raise ValueError
+    try:
+        updated = (folder / "transcript.json").stat()
+    except FileNotFoundError:
+        updated = (folder / "session.json").stat()
     return dict(id=sid, title=data.get("title") or sid, cwd=data.get("cwd"),
                 archived=data.get("archived", False),
-                updatedAtMs=(folder / "transcript.json").stat().st_mtime_ns // 1000000)
+                updatedAtMs=updated.st_mtime_ns // 1000000)
 
 
 def transcript(sid):
-    meta = metadata(sid)
+    metadata(sid)
     path = directory(sid) / "transcript.json"
     with path.open("rb") as stream:
         before = os.fstat(stream.fileno())
@@ -45,10 +50,12 @@ def transcript(sid):
         raise ValueError
     messages = []
     complete = True
-    for item in items:
+    # Chat and Anthropic encode harness notes as user messages. They cannot
+    # safely be treated as a Responses transcript.
+    if any("type" not in item and "role" in item for item in items):
+        raise NotImplementedError
+    for i, item in enumerate(items):
         if item["type"] in ("function_call", "function_call_output", "reasoning"):
-            if item["type"] == "function_call" and messages and messages[-1]["role"] == "assistant":
-                messages.pop()  # progress before a tool invocation
             continue
         if item["type"] != "message":
             complete = False
@@ -57,6 +64,9 @@ def transcript(sid):
         parts = item["content"]
         if any(p.get("text", "").startswith(COMPACTED) for p in parts):
             complete = False
+            continue
+        if role == "assistant" and i + 1 < len(items) and items[i + 1].get("type") == "function_call":
+            continue  # progress immediately before a tool invocation
         if role in ("developer", "system"):
             continue
         if role not in ("user", "assistant"):
@@ -69,13 +79,14 @@ def transcript(sid):
         if not messages and role == "user" and text.startswith("<context>\n<environment>\n"):
             _, marker, text = text.partition("\n</context>\n\n")
             if not marker or "\n</context>\n\n" in text:
-                raise ValueError
+                complete = False
+                continue
         if text:
             messages.append(dict(role=role, text=text))
         else:
             complete = False
     return dict(id=sid, messages=messages, completeness="full" if complete else "partial",
-                revision="v1.1-" + hashlib.sha256(raw).hexdigest(), updatedAtMs=meta["updatedAtMs"])
+                revision="v1.2-" + hashlib.sha256(raw).hexdigest(), updatedAtMs=before.st_mtime_ns // 1000000)
 
 
 def run(request):
@@ -86,7 +97,11 @@ def run(request):
     if op == "list_sessions":
         rows = []
         full = True
-        for folder in ROOT.iterdir():
+        try:
+            folders = list(ROOT.iterdir())
+        except FileNotFoundError:
+            folders = []
+        for folder in folders:
             if folder.name.startswith(".") or not folder.is_dir():
                 continue
             try:
@@ -100,7 +115,12 @@ def run(request):
     if op == "resolve_session":
         return dict(result=metadata(params["id"]))
     if op == "read_messages":
-        return dict(result=transcript(params["id"]))
+        try:
+            return dict(result=transcript(params["id"]))
+        except NotImplementedError:
+            return dict(error="unsupported")
+        except FileNotFoundError:
+            return dict(error="unavailable")
     return dict(error="unsupported")
 
 

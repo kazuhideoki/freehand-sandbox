@@ -224,7 +224,8 @@ def profile(binding, session, scratch, proxy_port=None):
     if ROOT.name == "Resources" and ROOT.parent.name == "Contents" and ROOT.parent.parent.suffix == ".app":
         apps.add(ROOT.parent.parent)
     app_paths = {p for app in apps for p in (app, app.resolve(), app.parent / ".FreeHandSandbox-install")}
-    for p in (ROOT / "fhs", ROOT / "bin", ROOT / "macos", ROOT / "Makefile", ROOT / ".work/macos",
+    for p in (ROOT / "fhs", ROOT / "bin", ROOT / "macos", ROOT / "adapters", ROOT / "Makefile", ROOT / ".work/macos",
+              HOME / "Library/Application Support/Agent Baton/adapters",
               SOURCE_CONFIG, CONFIG, CONFIG.resolve(), launcher, launcher.resolve(),
               Path(os.sys.executable).parent.parent, *sorted(app_paths)):
         rule("deny", "file-write*", p)

@@ -20,7 +20,8 @@ class BatonHandoff(unittest.TestCase):
                 out = subprocess.check_output(json.loads(Path(__file__).with_name("manifest.json").read_text())["command"],
                                               cwd=Path(__file__).parent, env=dict(os.environ, HOME=home),
                                               input=json.dumps(request), text=True)
-                return json.loads(out)["result"]
+                response = json.loads(out)
+                return response.get("result", response.get("error"))
 
             def turn(role, text):
                 kind = "output_text" if role == "assistant" else "input_text"
@@ -34,10 +35,17 @@ class BatonHandoff(unittest.TestCase):
                                                  dict(role="assistant", text="answer")])
             self.assertEqual(first["completeness"], "full")
             self.assertEqual(read(rows)["revision"], first["revision"])
+            compact = turn("user", "The conversation history before this point was compacted into the following summary: hidden")
+            snapshot = read([compact, *rows])
+            self.assertEqual(snapshot["completeness"], "partial")
+            self.assertEqual(snapshot["messages"], first["messages"])
+            self.assertEqual(read(rows + [turn("developer", "instruction"), dict(type="function_call")])["messages"],
+                             first["messages"])
             rows[0]["content"].append(dict(type="input_image", image_url="hidden"))
             changed = read(rows)
             self.assertNotEqual(changed["revision"], first["revision"])
             self.assertEqual(changed["completeness"], "partial")
+            self.assertEqual(read([dict(role="user", content="chat")]), "unsupported")
 
 
 if __name__ == "__main__":
