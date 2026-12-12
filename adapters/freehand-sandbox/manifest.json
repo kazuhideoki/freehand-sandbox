@@ -1,0 +1,8 @@
+{
+  "protocolVersion": 1,
+  "id": "freehand-sandbox",
+  "name": "FreeHandSandbox",
+  "bundleIds": ["com.kazuhideoki.freehandsandbox"],
+  "command": ["/usr/bin/python3", "-IB", "adapter.py"],
+  "capabilities": ["list_sessions", "resolve_session", "read_messages"]
+}
