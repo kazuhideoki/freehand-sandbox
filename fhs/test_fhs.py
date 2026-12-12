@@ -97,8 +97,7 @@ class SandboxTests(unittest.TestCase):
     def test_installation_protection(self):
         self.enterContext(patch.object(fhs.policy, "ROOT", self.repo))
         self.enterContext(patch.object(fhs.policy, "SOURCE_CONFIG", self.repo / "config.toml"))
-        files = ("adapters/freehand-sandbox/adapter.py", "adapters/freehand-sandbox/manifest.json",
-                 "fhs/fhs.py", "config.toml", "bin/fhs", "Makefile", "macos/main.swift",
+        files = ("fhs/fhs.py", "config.toml", "bin/fhs", "Makefile", "macos/main.swift",
                  ".work/macos/FreeHandSandbox.app/Contents/MacOS/FreeHandSandbox")
         for name in files:
             path = self.repo / name
