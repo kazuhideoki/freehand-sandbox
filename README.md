@@ -7,6 +7,8 @@ macOS 上で FreeHand のモデルが呼ぶ bash を Seatbelt 内で動かす。
 - `config.toml` は設定ファイルの既定値。
 - `macos/` は Web UI を表示する macOS アプリ。
 
+[FreeHandSandbox と Codex Desktop の実装コスト比較](docs/harness-comparison.md) に、7件の実測結果と使い分けの目安をまとめた。
+
 ## インストール
 
 リポジトリのルートで実行する。設定を変更する場合は `config.toml` を `~/.config/fhs/config.toml` にコピーして編集する。
